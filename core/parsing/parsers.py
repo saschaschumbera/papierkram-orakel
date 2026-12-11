@@ -1,72 +1,28 @@
-"""Document parsing: turns raw files into (location_label, text) sections.
-
-This is the local, free stand-in for a hosted OCR step. pymupdf handles
-normal digital PDFs directly. For scanned/image-only pages and for
-standalone photos (JPG/PNG/HEIC -- the "Handyfoto vom Vertrag" case), we
-fall back to a local Tesseract OCR pass -- everything downstream (chunking,
-embedding, search) stays unchanged either way.
-"""
+"""Ein Parser je Dateityp: Datei → Abschnitte (Fundstelle, Text). Neue Formate = eine Funktion in PARSERS."""
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
-import fitz  # pymupdf
+import pymupdf
+
+from core.parsing.ocr import ocr_image, ocr_page, register_heif
 
 Section = tuple[str, str]  # (location_label, text)
 
 # Below this many characters, a page is treated as "no usable text layer"
 # (e.g. a scanned page) and gets OCR'd instead.
 MIN_TEXT_LAYER_CHARS = 20
-OCR_DPI = 300
-OCR_LANGUAGES = "deu+eng"
-
-_HEIF_REGISTERED = False
-
-
-def _register_heif() -> None:
-    global _HEIF_REGISTERED
-    if not _HEIF_REGISTERED:
-        try:
-            import pillow_heif
-
-            pillow_heif.register_heif_opener()
-        except ImportError:
-            pass
-        _HEIF_REGISTERED = True
-
-
-def _ocr_image(image) -> str:
-    try:
-        import pytesseract
-    except ImportError:
-        return ""
-    try:
-        return pytesseract.image_to_string(image, lang=OCR_LANGUAGES).strip()
-    except pytesseract.TesseractNotFoundError:
-        return ""
-
-
-def _ocr_page(page: fitz.Page) -> str:
-    try:
-        from PIL import Image
-    except ImportError:
-        return ""
-
-    zoom = OCR_DPI / 72
-    pixmap = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom))
-    image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
-    return _ocr_image(image)
 
 
 def parse_pdf(path: Path) -> list[Section]:
-    doc = fitz.open(path)
+    doc = pymupdf.open(path)
     sections: list[Section] = []
     for i, page in enumerate(doc, start=1):
         text = page.get_text().strip()
         label = f"S. {i}"
         if len(text) < MIN_TEXT_LAYER_CHARS:
-            ocr_text = _ocr_page(page)
+            ocr_text = ocr_page(page)
             if len(ocr_text) > len(text):
                 text, label = ocr_text, f"S. {i} (OCR)"
         if text:
@@ -75,11 +31,11 @@ def parse_pdf(path: Path) -> list[Section]:
 
 
 def parse_image(path: Path) -> list[Section]:
-    _register_heif()
+    register_heif()
     from PIL import Image
 
     with Image.open(path) as image:
-        text = _ocr_image(image.convert("RGB"))
+        text = ocr_image(image.convert("RGB"))
     return [(f"{path.name} (OCR)", text)] if text else []
 
 
