@@ -60,5 +60,8 @@ def chat(req: ChatRequest) -> ChatResponse:
         context_tokens=result.context_tokens,
         cached_tokens=result.cached_tokens,
         output_tokens=result.output_tokens,
-        sources=[SourceOut(source=s.source, location=s.location, excerpt=s.excerpt) for s in result.sources],
+        sources=[
+            SourceOut(source=s.source, location=s.location, excerpt=s.excerpt, ref=s.ref, verified=s.verified)
+            for s in result.sources
+        ],
     )

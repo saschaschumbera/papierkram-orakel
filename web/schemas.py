@@ -15,6 +15,8 @@ class SourceOut(BaseModel):
     source: str
     location: str
     excerpt: str
+    ref: int | None = None
+    verified: bool | None = None
 
 
 class ChatResponse(BaseModel):

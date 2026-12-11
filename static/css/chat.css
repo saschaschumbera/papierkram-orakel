@@ -41,6 +41,8 @@
     border-radius: 6px;
     padding: .2rem .5rem;
   }
+  .source-chip.verified { color: var(--text); }
+  .source-chip.unverified { color: #b45309; background: rgba(180, 83, 9, .12); }
   .empty-state {
     color: var(--muted);
     text-align: center;

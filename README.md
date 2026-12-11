@@ -7,11 +7,13 @@
 Ein lokales RAG-System (Retrieval Augmented Generation) für den Ordner voller
 Dokumente, die sonst niemand liest: Geräte-Bedienungsanleitungen, Verträge,
 Garantien, Rezepte. Frag in normaler Sprache, bekomme eine Antwort mit exakter
-Quellenangabe (Datei + Seite/Abschnitt).
+Quellenangabe (Datei + Seite/Abschnitt) -- und jede Quelle ist **geprüft**: Das
+Modell muss zu jeder Aussage den Wortlaut zitieren, und erst wenn der Code
+dieses Zitat wörtlich im Dokument findet, gilt die Aussage als belegt.
 
 > "Welches Waschprogramm nutze ich für Wolle bei der Bosch WAT28?"
-> → *Programm 4 (Wolle/Handwäsche), 20-30 Grad, max. 600 U/min*
-> `[Quelle: bosch_wat28_waschmaschine.md | Waschprogramme]`
+> → *Programm 4 (Wolle/Handwäsche), 20-30 Grad, max. 600 U/min [1]*
+> `[1] ✓ bosch_wat28_waschmaschine.md · Waschprogramme`
 
 ![Screenshot der Web-Chat-UI](docs/screenshot.png)
 
@@ -47,9 +49,27 @@ Retrieval (bei jeder Frage, "python cli.py ask <domain> '...'")
     -> core/store/         Hybrid Search: Vektor-Suche + BM25 parallel,
                             Fusion per Reciprocal Rank Fusion (RRF)
     -> core/embeddings.py  Cross-Encoder Reranking der Kandidaten
-    -> core/llm.py         claude CLI generiert Antwort inkl. Zitat
+    -> core/llm.py         claude CLI generiert Antwort mit nummerierten
+                           Aussagen + wörtlichem Zitat je Aussage
                            (Prompt über stdin, nicht als Argument)
+    -> core/citations.py   jedes Zitat im gesendeten Kontext suchen:
+                           gefunden -> Datei + Seite des Fundorts,
+                           sonst als "nicht belegt" markiert
 ```
+
+### Belegprüfung statt Vertrauen
+
+Ein LLM kann eine Quelle nennen, die nicht stimmt. Deshalb übernimmt das Orakel
+die Quellenangabe nicht vom Modell, sondern prüft sie (`core/citations.py`):
+Das Modell hängt unter `ZITATE:` je Aussage den Wortlaut an, der Code sucht ihn
+in den Ausschnitten, die das Modell bekommen hat. Toleriert werden nur
+Typografie (Anführungszeichen, Gedankenstriche), Zeilenumbrüche mit Trennstrich
+und Auslassungen (`...`) -- ein umformuliertes Zitat ("Mindest*vertrags*laufzeit"
+statt "Mindestlaufzeit") gilt als nicht belegt und wird in der UI so angezeigt.
+Datei und Seite stammen immer aus dem Fundort. Das funktioniert mit jedem
+Modell; eine eigene Citations-API ist nicht nötig (über OpenRouter wird
+Claudes Citations-Funktion nicht durchgereicht, getestet 12/2026).
+
 
 | Pipeline-Schritt (typische Cloud-Lösung) | Lokale Entsprechung hier |
 |---|---|
@@ -154,7 +174,8 @@ harte Fälle:
   das nur über den Tesseract-OCR-Fallback lesbar wird.
 
 Aktueller Stand (lokale Modelle, 4 Domains, ~49 Chunks): **20/20 Retrieval-
-Treffer, 20/20 korrekte Antworten**. Das ist ein echtes Signal, aber kein
+Treffer, 20/20 korrekte Antworten, 51/51 Zitate wörtlich im Dokument belegt**
+(Haiku, 12/2026; als Treffer zählt nur eine Quelle mit geprüftem Zitat). Das ist ein echtes Signal, aber kein
 unabhängiger Benchmark — Fragen und Dokumente stammen von mir, das Testset
 ist klein, und weil alle vier Beispiel-Domains klein genug sind, laufen sie
 im Ganzes-Dokument-Modus (die Hybrid-Suche + Reranking + der

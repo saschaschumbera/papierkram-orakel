@@ -19,9 +19,14 @@ function sourcesHtml(sources) {
   if (!sources || !sources.length) return "";
   const chips = sources
     .map(s => {
-      const label = s.location ? `${escapeHtml(s.source)} · ${escapeHtml(s.location)}` : escapeHtml(s.source);
       const title = s.excerpt ? ` title="${escapeHtml(s.excerpt)}"` : "";
-      return `<span class="source-chip"${title}>${label}</span>`;
+      // Zitat-Belege: Nummer der Aussage, Fundort und ob der Wortlaut im Dokument steht.
+      if (s.ref != null && !s.verified) {
+        return `<span class="source-chip unverified"${title}>[${s.ref}] nicht belegt</span>`;
+      }
+      const place = s.location ? `${escapeHtml(s.source)} · ${escapeHtml(s.location)}` : escapeHtml(s.source);
+      const label = s.ref != null ? `[${s.ref}] ✓ ${place}` : place;
+      return `<span class="source-chip${s.ref != null ? " verified" : ""}"${title}>${label}</span>`;
     })
     .join("");
   return `<div class="sources">${chips}</div>`;

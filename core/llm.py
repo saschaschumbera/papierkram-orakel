@@ -17,6 +17,7 @@ import json
 import subprocess
 from dataclasses import dataclass
 
+from core.citations import QUOTE_INSTRUCTION
 from core.config import DomainConfig
 from core.store import SearchResult
 
@@ -50,8 +51,7 @@ def build_prompt(question: str, results: list[SearchResult]) -> str:
         f"Kontextausschnitte aus der Wissensbasis:\n\n{context}\n\n---\n\n"
         f"Frage: {question}\n\n"
         "Beantworte die Frage ausschließlich auf Basis der obigen Ausschnitte. "
-        "Wenn die Antwort dort nicht enthalten ist, sag das ehrlich, statt zu raten. "
-        "Belege jede Aussage mit [Quelle: Dateiname | Ort]."
+        "Wenn die Antwort dort nicht enthalten ist, sag das ehrlich, statt zu raten. " + QUOTE_INSTRUCTION
     )
 
 

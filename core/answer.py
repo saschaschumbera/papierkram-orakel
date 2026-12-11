@@ -10,11 +10,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from core.citations import verify
 from core.config import DomainConfig
 from core.embeddings import embed_query
 from core.embeddings import rerank as rerank_fn
 from core.llm import LlmResult, generate_answer
-from core.store import all_chunks, count_chunks, hybrid_search, total_chars
+from core.store import SearchResult, all_chunks, count_chunks, hybrid_search, total_chars
 
 
 @dataclass
@@ -22,6 +23,8 @@ class Source:
     source: str
     location: str
     excerpt: str
+    ref: int | None = None  # Nummer der Aussage im Antworttext ([1], [2] ...)
+    verified: bool | None = None  # Zitat wörtlich im Ausschnitt gefunden? None = kein Zitat geliefert
 
 
 @dataclass
@@ -33,6 +36,15 @@ class Answer:
     context_tokens: int = 0
     cached_tokens: int = 0
     output_tokens: int = 0
+
+
+def _cited(llm: LlmResult, chunks: list[SearchResult], fallback: list[Source]) -> tuple[str, list[Source]]:
+    """Zitate des Modells gegen die gesendeten Ausschnitte prüfen. Belegte Aussagen bekommen Datei und
+    Seite des Fundorts; ohne Zitate bleibt es bei den bisherigen Quellen (Dateien bzw. Top-Treffer)."""
+    text, citations = verify(llm.text, chunks)
+    if not citations:
+        return text, fallback
+    return text, [Source(c.source, c.location, c.quote, c.ref, c.verified) for c in citations]
 
 
 def _answer(llm: LlmResult, sources: list[Source], model: str, retrieval: str) -> Answer:
@@ -62,7 +74,7 @@ def answer_question(domain: DomainConfig, question: str, model: str | None = Non
         llm = generate_answer(domain, question, chunks, model=used_model)
         # Quellen sind hier die beteiligten Dateien, nicht alle Chunks.
         files = list(dict.fromkeys(c.source for c in chunks))
-        sources = [Source(f, "gesamtes Dokument", "") for f in files]
+        llm.text, sources = _cited(llm, chunks, [Source(f, "gesamtes Dokument", "") for f in files])
         return _answer(llm, sources, used_model, "ganzes-dokument")
 
     # Domain zu groß fürs Kontextfenster -> Hybrid-Suche
@@ -83,5 +95,5 @@ def answer_question(domain: DomainConfig, question: str, model: str | None = Non
 
     final = candidates[: domain.top_k_final]
     llm = generate_answer(domain, question, final, model=used_model)
-    sources = [Source(c.source, c.location, c.text[:220]) for c in final]
+    llm.text, sources = _cited(llm, final, [Source(c.source, c.location, c.text[:220]) for c in final])
     return _answer(llm, sources, used_model, "hybrid-suche")

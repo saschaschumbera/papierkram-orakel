@@ -106,3 +106,24 @@ def test_unindexed_domain_raises(tmp_path, monkeypatch):
         assert "indexiert" in str(exc)
     else:
         raise AssertionError("RuntimeError erwartet")
+
+
+def test_whole_document_answer_cites_pages_instead_of_files(tmp_path, monkeypatch):
+    d = _domain(tmp_path, monkeypatch)
+    chunks = [
+        SearchResult(1, "garantie.pdf", "S. 1", "Allgemeines zur Garantie.", 0.0),
+        SearchResult(2, "garantie.pdf", "S. 4", "Auf den Motor gewähren wir 10 Jahre Garantie.", 0.0),
+    ]
+    monkeypatch.setattr(answer, "count_chunks", lambda _p: 2)
+    monkeypatch.setattr(answer, "total_chars", lambda _p: 100)
+    monkeypatch.setattr(answer, "all_chunks", lambda _p: chunks)
+    reply = (
+        "Zehn Jahre [1], Kalk nicht [2].\n\nZITATE:\n"
+        '[1] "Auf den Motor gewähren wir 10 Jahre Garantie."\n[2] "Kalkschäden sind ausgeschlossen."'
+    )
+    monkeypatch.setattr(answer, "generate_answer", lambda *a, **k: _llm(reply))
+
+    ans = answer_question(d, "wie lange garantie auf den motor?")
+
+    assert ans.text == "Zehn Jahre [1], Kalk nicht [2]."  # ZITATE-Block nicht im Antworttext
+    assert [(s.ref, s.verified, s.location) for s in ans.sources] == [(1, True, "S. 4"), (2, False, "")]

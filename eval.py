@@ -108,6 +108,8 @@ def run() -> None:
     domain_cache = {}
     retrieval_hits = 0
     answer_hits = 0
+    quotes_total = 0
+    quotes_verified = 0
 
     for case in CASES:
         if case.domain not in domain_cache:
@@ -116,7 +118,11 @@ def run() -> None:
 
         answer = answer_question(domain, case.question)
 
+        # Mit Zitaten zählt nur ein Beleg, dessen Wortlaut im Dokument gefunden wurde (unbelegte haben keine Quelle).
         retrieval_hit = any(case.expect_source.lower() in s.source.lower() for s in answer.sources)
+        cited = [s for s in answer.sources if s.ref is not None]
+        quotes_total += len(cited)
+        quotes_verified += sum(1 for s in cited if s.verified)
         answer_lower = answer.text.lower()
         answer_hit = any(kw.lower() in answer_lower for kw in case.expect_keywords)
 
@@ -131,11 +137,17 @@ def run() -> None:
         if not answer_hit:
             print(f"        Keyword-Miss: erwartet eines von {case.expect_keywords}")
             print(f"        Antwort war: {answer.text[:200]}")
+        for s in cited:
+            if not s.verified:
+                print(f"        Zitat [{s.ref}] nicht im Dokument gefunden: {s.excerpt[:160]!r}")
 
     n = len(CASES)
     print()
     print(f"Retrieval-Trefferquote:        {retrieval_hits}/{n} ({100 * retrieval_hits / n:.0f}%)")
     print(f"Antwort-Keyword-Trefferquote:  {answer_hits}/{n} ({100 * answer_hits / n:.0f}%)")
+    if quotes_total:
+        share = 100 * quotes_verified / quotes_total
+        print(f"Zitate wörtlich belegt:        {quotes_verified}/{quotes_total} ({share:.0f}%)")
 
 
 if __name__ == "__main__":
