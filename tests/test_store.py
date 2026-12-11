@@ -5,7 +5,7 @@ import pytest
 from core.chunking import Chunk
 from core.embeddings import EMBEDDING_DIM
 from core.store import (
-    _fts_query,
+    fts_query,
     add_chunks,
     all_chunks,
     count_chunks,
@@ -57,19 +57,19 @@ def test_total_chars_sums_chunk_text(db):
 
 
 def test_fts_query_builds_or_of_quoted_tokens():
-    assert _fts_query("Wolle 30 Grad") == '"wolle" OR "30" OR "grad"'
+    assert fts_query("Wolle 30 Grad") == '"wolle" OR "30" OR "grad"'
 
 
 def test_fts_query_drops_stopwords():
-    assert _fts_query("wie viele Steckdosen pro Etage") == '"steckdosen" OR "etage"'
+    assert fts_query("wie viele Steckdosen pro Etage") == '"steckdosen" OR "etage"'
 
 
 def test_fts_query_keeps_all_tokens_if_only_stopwords():
-    assert _fts_query("wie viele pro") == '"wie" OR "viele" OR "pro"'
+    assert fts_query("wie viele pro") == '"wie" OR "viele" OR "pro"'
 
 
 def test_fts_query_handles_empty_input():
-    assert _fts_query("   ") == '""'
+    assert fts_query("   ") == '""'
 
 
 def test_lexical_hit_wins_on_exact_term(db):
