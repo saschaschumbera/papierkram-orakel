@@ -2,7 +2,10 @@
 
 Fehlt Tesseract, liefert OCR leeren Text statt abzubrechen: Alles andere funktioniert weiter.
 """
+
 from __future__ import annotations
+
+from typing import Any
 
 import pymupdf
 
@@ -35,7 +38,7 @@ def ocr_image(image) -> str:
         return ""
 
 
-def ocr_page(page: pymupdf.Page) -> str:
+def ocr_page(page: Any) -> str:  # pymupdf.Page -- in dieser pymupdf-Version für mypy kein gültiger Typ
     try:
         from PIL import Image
     except ImportError:

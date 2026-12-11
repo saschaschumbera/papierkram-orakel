@@ -40,8 +40,10 @@ def test_domain_lifecycle(client):
 
 def test_upload_keeps_supported_files_only(client):
     client.post("/api/domains", json={"display_name": "Belege"})
-    files = [("files", ("notiz.md", b"# Titel\nText", "text/markdown")),
-             ("files", ("virus.exe", b"MZ", "application/octet-stream"))]
+    files = [
+        ("files", ("notiz.md", b"# Titel\nText", "text/markdown")),
+        ("files", ("virus.exe", b"MZ", "application/octet-stream")),
+    ]
     response = client.post("/api/upload", data={"domain": "belege"}, files=files)
     assert response.json() == {"saved": ["notiz.md"], "skipped": ["virus.exe"]}
     assert client.get("/api/domains/belege/files").json() == {"files": ["notiz.md"], "chunks": 0}

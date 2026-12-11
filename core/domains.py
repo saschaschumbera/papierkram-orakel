@@ -3,6 +3,7 @@
 Pfade werden bei jedem Aufruf aus core.config gelesen, nicht beim Import kopiert --
 so lassen sie sich zentral umstellen (z. B. auf ein Testverzeichnis).
 """
+
 from __future__ import annotations
 
 import re
@@ -13,7 +14,6 @@ import yaml
 
 from core import config
 from core.config import DomainConfig
-
 
 _UMLAUTE = {"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}
 
@@ -42,9 +42,7 @@ def create_domain(
     data: dict = {"display_name": display_name, "emoji": emoji, "description": description}
     if persona:
         data["persona"] = persona
-    (folder / "domain.yaml").write_text(
-        yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8"
-    )
+    (folder / "domain.yaml").write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
     return config.load_domain(slug)
 
 

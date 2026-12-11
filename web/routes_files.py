@@ -1,4 +1,5 @@
 """Routen für Dateien eines Wissensgebiets: auflisten, löschen, hochladen, indexieren."""
+
 from __future__ import annotations
 
 import shutil

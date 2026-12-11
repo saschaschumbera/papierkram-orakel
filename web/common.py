@@ -1,4 +1,5 @@
 """Gemeinsame Hilfen der Routen: Wissensgebiet laden oder 404, Wissensgebiet für die Oberfläche beschreiben."""
+
 from __future__ import annotations
 
 from fastapi import HTTPException

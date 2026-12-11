@@ -2,6 +2,7 @@
 overlap -- not 50%, that's overkill. Splits on paragraph boundaries where
 possible so we don't cut mid-sentence.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -48,9 +49,7 @@ def split_text(text: str, chunk_size: int, overlap: int) -> list[str]:
     return chunks
 
 
-def chunk_document(
-    source: str, sections: list[Section], chunk_size: int, overlap: int
-) -> list[Chunk]:
+def chunk_document(source: str, sections: list[Section], chunk_size: int, overlap: int) -> list[Chunk]:
     chunks: list[Chunk] = []
     idx = 0
     for location, text in sections:

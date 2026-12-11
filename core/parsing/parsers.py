@@ -1,4 +1,5 @@
 """Ein Parser je Dateityp: Datei → Abschnitte (Fundstelle, Text). Neue Formate = eine Funktion in PARSERS."""
+
 from __future__ import annotations
 
 import re
@@ -18,7 +19,8 @@ MIN_TEXT_LAYER_CHARS = 20
 def parse_pdf(path: Path) -> list[Section]:
     doc = pymupdf.open(path)
     sections: list[Section] = []
-    for i, page in enumerate(doc, start=1):
+    for i in range(1, doc.page_count + 1):
+        page = doc.load_page(i - 1)
         text = page.get_text().strip()
         label = f"S. {i}"
         if len(text) < MIN_TEXT_LAYER_CHARS:
@@ -44,9 +46,10 @@ def parse_docx(path: Path) -> list[Section]:
 
     doc = docx.Document(str(path))
     sections: list[Section] = []
-    heading, buffer = "Einleitung", []
+    heading = "Einleitung"
+    buffer: list[str] = []
 
-    def flush():
+    def flush() -> None:
         body = "\n\n".join(buffer).strip()
         if body:
             sections.append((heading, body))
@@ -55,7 +58,8 @@ def parse_docx(path: Path) -> list[Section]:
         text = para.text.strip()
         if not text:
             continue
-        if para.style.name.startswith("Heading") or para.style.name == "Title":
+        style = para.style.name if para.style is not None else ""
+        if style.startswith("Heading") or style == "Title":
             flush()
             heading, buffer = text, []
         else:
@@ -110,8 +114,5 @@ PARSERS = {
 def parse_document(path: Path) -> list[Section]:
     parser = PARSERS.get(path.suffix.lower())
     if parser is None:
-        raise ValueError(
-            f"Kein Parser für Dateityp '{path.suffix}' ({path.name}). "
-            f"Unterstützt: {', '.join(PARSERS)}"
-        )
+        raise ValueError(f"Kein Parser für Dateityp '{path.suffix}' ({path.name}). Unterstützt: {', '.join(PARSERS)}")
     return parser(path)

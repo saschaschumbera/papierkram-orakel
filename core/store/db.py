@@ -3,6 +3,7 @@
 Drei Tabellen mit gemeinsamer Row-ID: chunks (Klartext + Fundstelle), fts_chunks (FTS5/BM25)
 und vec_chunks (sqlite-vec). Export, Backup oder Löschen = eine Datei kopieren oder entfernen.
 """
+
 from __future__ import annotations
 
 import sqlite3
@@ -69,7 +70,7 @@ def reset_db(db_path: Path) -> None:
 def add_chunks(db_path: Path, chunks: list[Chunk], embeddings: list[list[float]]) -> None:
     con = connect(db_path)
     cur = con.cursor()
-    for chunk, vector in zip(chunks, embeddings):
+    for chunk, vector in zip(chunks, embeddings, strict=True):
         cur.execute(
             "INSERT INTO chunks (source, location, chunk_index, text) VALUES (?, ?, ?, ?)",
             (chunk.source, chunk.location, chunk.index, chunk.text),
@@ -96,9 +97,7 @@ def all_chunks(db_path: Path) -> list[SearchResult]:
     das ganze Dokument statt einer Retrieval-Auswahl ans LLM geht."""
     con = connect(db_path)
     try:
-        rows = con.execute(
-            "SELECT id, source, location, text FROM chunks ORDER BY chunk_index"
-        ).fetchall()
+        rows = con.execute("SELECT id, source, location, text FROM chunks ORDER BY chunk_index").fetchall()
     finally:
         con.close()
     return [SearchResult(r["id"], r["source"], r["location"], r["text"], 0.0) for r in rows]

@@ -1,10 +1,11 @@
 """Routing in answer_question: passt der Domain-Text ins Budget -> ganzes
 Dokument, sonst Hybrid-Suche. Ohne Modelle/CLI (alles gemockt)."""
-import core.config as config
+
 import core.answer as answer
+import core.config as config
+from core.answer import answer_question
 from core.config import DomainConfig
 from core.llm import LlmResult
-from core.answer import answer_question
 from core.store import SearchResult
 
 BUDGET = DomainConfig(slug="x", display_name="X").full_context_max_chars

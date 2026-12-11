@@ -10,6 +10,7 @@ Pfad erzeugt Prompts von >100k Zeichen, und Windows begrenzt die
 Kommandozeile auf ~32k. `--output-format json` liefert zusaetzlich die
 Token-Nutzung (inkl. Cache-Anteil), die die UI pro Antwort anzeigt.
 """
+
 from __future__ import annotations
 
 import json
@@ -34,7 +35,7 @@ AVAILABLE_MODELS = {
 class LlmResult:
     text: str
     context_tokens: int = 0  # geschätzte Größe des Dokument-Kontexts (steigt mit den Dateien)
-    cached_tokens: int = 0   # tatsächlich aus dem Prompt-Cache gelesen (~10% des Preises)
+    cached_tokens: int = 0  # tatsächlich aus dem Prompt-Cache gelesen (~10% des Preises)
     output_tokens: int = 0
 
 
@@ -87,9 +88,7 @@ def generate_answer(
             timeout=TIMEOUT_SECONDS,
         )
     except FileNotFoundError as exc:
-        raise RuntimeError(
-            "Die 'claude' CLI wurde nicht gefunden. Ist Claude Code installiert und im PATH?"
-        ) from exc
+        raise RuntimeError("Die 'claude' CLI wurde nicht gefunden. Ist Claude Code installiert und im PATH?") from exc
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("Die Antwortgenerierung hat zu lange gedauert (Timeout).") from exc
 
@@ -99,9 +98,7 @@ def generate_answer(
     try:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError as exc:
-        raise RuntimeError(
-            f"Unerwartete Antwort der claude CLI: {proc.stdout[:200]}"
-        ) from exc
+        raise RuntimeError(f"Unerwartete Antwort der claude CLI: {proc.stdout[:200]}") from exc
 
     if data.get("is_error"):
         raise RuntimeError(f"claude CLI Fehler: {data.get('result', '')}")

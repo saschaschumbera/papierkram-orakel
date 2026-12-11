@@ -1,5 +1,6 @@
 """Parser fuer die text-basierten Formate (PDF-OCR wird separat im
 End-to-End-Lauf geprueft)."""
+
 import pytest
 
 from core.parsing import PARSERS, parse_document, parse_markdown, parse_txt

@@ -1,4 +1,5 @@
 """FastAPI-App: bindet die Routen ein und liefert die Chat-Oberfläche aus static/ aus."""
+
 from __future__ import annotations
 
 from pathlib import Path

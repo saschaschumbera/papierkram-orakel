@@ -1,5 +1,6 @@
 """LLM-Aufruf: Prompt über stdin (nicht argv -- Windows kappt die
 Kommandozeile bei ~32k), Antwort + Token-Nutzung aus dem JSON-Output."""
+
 import json
 import subprocess
 
@@ -13,9 +14,7 @@ def _results():
 
 
 def _fake_cli(result="Antwort", usage=None, is_error=False):
-    payload = json.dumps(
-        {"result": result, "is_error": is_error, "usage": usage or {}}
-    )
+    payload = json.dumps({"result": result, "is_error": is_error, "usage": usage or {}})
 
     def fake_run(cmd, **kwargs):
         fake_run.cmd = cmd
@@ -33,8 +32,12 @@ def _fake_cli(result="Antwort", usage=None, is_error=False):
 
 def test_prompt_goes_via_stdin_not_argv(monkeypatch):
     fake = _fake_cli(
-        usage={"input_tokens": 12, "cache_creation_input_tokens": 40_000,
-               "cache_read_input_tokens": 16_000, "output_tokens": 300},
+        usage={
+            "input_tokens": 12,
+            "cache_creation_input_tokens": 40_000,
+            "cache_read_input_tokens": 16_000,
+            "output_tokens": 300,
+        },
     )
     monkeypatch.setattr(subprocess, "run", fake)
 
@@ -46,7 +49,7 @@ def test_prompt_goes_via_stdin_not_argv(monkeypatch):
     # Dokument-Kontext wird aus dem Prompt geschätzt (~1 Token/4 Zeichen)
     assert out.context_tokens == len(llm.build_prompt("Frage?", results)) // 4
     assert out.context_tokens > 10_000
-    assert out.cached_tokens == 16_000   # cache_read_input_tokens aus dem JSON
+    assert out.cached_tokens == 16_000  # cache_read_input_tokens aus dem JSON
     assert out.output_tokens == 300
     # großer Prompt in stdin, nirgends in der Argumentliste
     assert len(fake.input) > 40_000

@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/saschaschumbera/papierkram-orakel/actions/workflows/ci.yml/badge.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![Python](https://img.shields.io/badge/python-3.11%E2%80%933.14-blue.svg)
+![Python](https://img.shields.io/badge/python-3.11%E2%80%933.13-blue.svg)
 
 Ein lokales RAG-System (Retrieval Augmented Generation) für den Ordner voller
 Dokumente, die sonst niemand liest: Geräte-Bedienungsanleitungen, Verträge,

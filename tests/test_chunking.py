@@ -1,4 +1,5 @@
 """Chunking: keine Modelle, keine Netzwerkzugriffe."""
+
 from core.chunking import chunk_document, split_text
 
 

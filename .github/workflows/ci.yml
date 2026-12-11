@@ -20,5 +20,10 @@ jobs:
           cache: pip
       # Offline-Tests brauchen weder die Embedding-Modelle noch die claude-CLI,
       # daher nur die leichten Laufzeit-Abhaengigkeiten installieren.
-      - run: pip install pymupdf pyyaml "sqlite-vec==0.1.9" python-docx pytest
-      - run: python -m pytest
+      - run: pip install pymupdf pyyaml "sqlite-vec==0.1.9" python-docx pytest fastapi httpx python-multipart ruff mypy types-PyYAML
+      - name: Codestil
+        run: ruff check && ruff format --check
+      - name: Typprüfung
+        run: mypy
+      - name: Tests
+        run: python -m pytest

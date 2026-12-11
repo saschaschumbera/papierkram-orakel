@@ -1,4 +1,5 @@
 """Routen für Wissensgebiete: auflisten, anlegen, löschen, Antwort-Modell umstellen."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException

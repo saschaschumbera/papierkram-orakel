@@ -1,4 +1,5 @@
 """Routen für Status (was läuft lokal, was in der Cloud) und das Beantworten von Fragen."""
+
 from __future__ import annotations
 
 import subprocess

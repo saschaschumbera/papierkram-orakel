@@ -1,4 +1,5 @@
 """Datenmodelle der Web-API: was Anfragen enthalten und Antworten zurückgeben."""
+
 from __future__ import annotations
 
 from pydantic import BaseModel

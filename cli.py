@@ -7,18 +7,20 @@ Beispiele:
     python cli.py ingest --all
     python cli.py ask anleitungen "Welches Waschprogramm fuer Wolle?"
 """
+
 from __future__ import annotations
 
 import argparse
+import io
 import sys
 
-if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
-
-from core.config import discover_domains, load_domain
 from core.answer import answer_question
+from core.config import discover_domains, load_domain
 from core.ingest import ingest_domain
+
+for stream in (sys.stdout, sys.stderr):
+    if isinstance(stream, io.TextIOWrapper) and stream.encoding.lower() != "utf-8":
+        stream.reconfigure(encoding="utf-8")
 
 
 def cmd_list(_args: argparse.Namespace) -> None:
@@ -55,10 +57,7 @@ def cmd_ask(args: argparse.Namespace) -> None:
         print(f"  - {s.source} | {s.location}")
     if answer.context_tokens:
         cached = " | Prompt-Cache aktiv" if answer.cached_tokens else ""
-        print(
-            f"\n[{answer.retrieval} | {answer.model} | "
-            f"~{answer.context_tokens} Token Dokument-Kontext{cached}]"
-        )
+        print(f"\n[{answer.retrieval} | {answer.model} | ~{answer.context_tokens} Token Dokument-Kontext{cached}]")
 
 
 def build_parser() -> argparse.ArgumentParser:

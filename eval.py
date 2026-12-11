@@ -9,17 +9,19 @@ pipeline actually retrieves and answers.
 Usage:
     python eval.py
 """
+
 from __future__ import annotations
 
+import io
 import sys
 from dataclasses import dataclass
 
-if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
-
-from core.config import load_domain
 from core.answer import answer_question
+from core.config import load_domain
+
+for stream in (sys.stdout, sys.stderr):
+    if isinstance(stream, io.TextIOWrapper) and stream.encoding.lower() != "utf-8":
+        stream.reconfigure(encoding="utf-8")
 
 
 @dataclass
@@ -31,46 +33,74 @@ class Case:
 
 
 CASES = [
-    Case("anleitungen", "Welches Waschprogramm nutze ich fuer meinen Wollpullover bei der Bosch WAT28?",
-         "bosch_wat28", ["Programm 4", "Wolle"]),
-    Case("anleitungen", "Welche Artikelnummer hat das Trommellager-Set fuer die WAT28xxx?",
-         "ersatzteilkatalog", ["119"]),
-    Case("anleitungen", "Welchen Schneckenradsatz brauche ich fuer ein Geraet der Serie 6?",
-         "ersatzteilkatalog", ["283"]),
-    Case("anleitungen", "Was bedeutet der Fehlercode E:04 bei der Waschmaschine?",
-         "bosch_wat28", ["Unwucht"]),
-    Case("anleitungen", "Mein Backofen zeigt F13 an, was soll ich tun?",
-         "miele", ["Kundendienst"]),
-    Case("anleitungen", "Wie oft sollte ich die Bosch Waschmaschine entkalken?",
-         "bosch_wat28", ["2 Monate", "zwei Monate"]),
-    Case("anleitungen", "Welche Tuerdichtung passt zu einem Geraet der Serie 8?",
-         "ersatzteilkatalog", ["342"]),
-    Case("anleitungen", "Meine impraegnierte Regenjacke will ich waschen, welches Programm?",
-         "bosch_wat28", ["Programm 6", "Outdoor"]),
-    Case("vertraege", "Wie lange ist die Mindestlaufzeit meines Handyvertrags?",
-         "mobilfunkvertrag", ["24 Monate"]),
-    Case("vertraege", "Kann ich sofort kuendigen, wenn der Preis erhoeht wird?",
-         "mobilfunkvertrag", ["Sonderkündigungsrecht", "4 Wochen"]),
-    Case("vertraege", "Wie hoch ist die Kaution fuer meine Wohnung?",
-         "mietvertrag", ["drei", "3"]),
-    Case("vertraege", "Darf ich einen Hund in meiner Mietwohnung halten?",
-         "mietvertrag", ["Zustimmung", "schriftlich"]),
-    Case("garantien", "Wie lange gilt die Garantie auf den Motor meiner Waschmaschine?",
-         "garantie_waschmaschine", ["10 Jahre"]),
-    Case("garantien", "Ist ein Kalkschaden durch unterlassene Entkalkung abgedeckt?",
-         "garantie_waschmaschine", ["ausgeschlossen", "nicht"]),
-    Case("garantien", "Was steht auf meinem Kaufbeleg fuer das ThinkPad?",
-         "kaufbeleg", ["1.899", "PF-77213"]),
-    Case("garantien", "Ist ein Sturzschaden bei meinem Laptop abgedeckt?",
-         "garantie_laptop", ["Accidental Damage", "89"]),
-    Case("rezepte", "Wieviel Mehl brauche ich fuer den Apfelkuchen?",
-         "familienkochbuch", ["300"]),
-    Case("rezepte", "Ich habe keine Sahne, was kann ich fuer die Bolognese stattdessen nehmen?",
-         "familienkochbuch", ["Butter"]),
-    Case("rezepte", "Wie lange muss die Kartoffelsuppe kochen?",
-         "familienkochbuch", ["20", "25"]),
-    Case("rezepte", "Was kann ich als vegetarische Variante der Kartoffelsuppe machen?",
-         "familienkochbuch", ["Kürbiskerne", "weglassen"]),
+    Case(
+        "anleitungen",
+        "Welches Waschprogramm nutze ich fuer meinen Wollpullover bei der Bosch WAT28?",
+        "bosch_wat28",
+        ["Programm 4", "Wolle"],
+    ),
+    Case(
+        "anleitungen", "Welche Artikelnummer hat das Trommellager-Set fuer die WAT28xxx?", "ersatzteilkatalog", ["119"]
+    ),
+    Case(
+        "anleitungen", "Welchen Schneckenradsatz brauche ich fuer ein Geraet der Serie 6?", "ersatzteilkatalog", ["283"]
+    ),
+    Case("anleitungen", "Was bedeutet der Fehlercode E:04 bei der Waschmaschine?", "bosch_wat28", ["Unwucht"]),
+    Case("anleitungen", "Mein Backofen zeigt F13 an, was soll ich tun?", "miele", ["Kundendienst"]),
+    Case(
+        "anleitungen",
+        "Wie oft sollte ich die Bosch Waschmaschine entkalken?",
+        "bosch_wat28",
+        ["2 Monate", "zwei Monate"],
+    ),
+    Case("anleitungen", "Welche Tuerdichtung passt zu einem Geraet der Serie 8?", "ersatzteilkatalog", ["342"]),
+    Case(
+        "anleitungen",
+        "Meine impraegnierte Regenjacke will ich waschen, welches Programm?",
+        "bosch_wat28",
+        ["Programm 6", "Outdoor"],
+    ),
+    Case("vertraege", "Wie lange ist die Mindestlaufzeit meines Handyvertrags?", "mobilfunkvertrag", ["24 Monate"]),
+    Case(
+        "vertraege",
+        "Kann ich sofort kuendigen, wenn der Preis erhoeht wird?",
+        "mobilfunkvertrag",
+        ["Sonderkündigungsrecht", "4 Wochen"],
+    ),
+    Case("vertraege", "Wie hoch ist die Kaution fuer meine Wohnung?", "mietvertrag", ["drei", "3"]),
+    Case(
+        "vertraege", "Darf ich einen Hund in meiner Mietwohnung halten?", "mietvertrag", ["Zustimmung", "schriftlich"]
+    ),
+    Case(
+        "garantien",
+        "Wie lange gilt die Garantie auf den Motor meiner Waschmaschine?",
+        "garantie_waschmaschine",
+        ["10 Jahre"],
+    ),
+    Case(
+        "garantien",
+        "Ist ein Kalkschaden durch unterlassene Entkalkung abgedeckt?",
+        "garantie_waschmaschine",
+        ["ausgeschlossen", "nicht"],
+    ),
+    Case("garantien", "Was steht auf meinem Kaufbeleg fuer das ThinkPad?", "kaufbeleg", ["1.899", "PF-77213"]),
+    Case(
+        "garantien", "Ist ein Sturzschaden bei meinem Laptop abgedeckt?", "garantie_laptop", ["Accidental Damage", "89"]
+    ),
+    Case("rezepte", "Wieviel Mehl brauche ich fuer den Apfelkuchen?", "familienkochbuch", ["300"]),
+    Case(
+        "rezepte",
+        "Ich habe keine Sahne, was kann ich fuer die Bolognese stattdessen nehmen?",
+        "familienkochbuch",
+        ["Butter"],
+    ),
+    Case("rezepte", "Wie lange muss die Kartoffelsuppe kochen?", "familienkochbuch", ["20", "25"]),
+    Case(
+        "rezepte",
+        "Was kann ich als vegetarische Variante der Kartoffelsuppe machen?",
+        "familienkochbuch",
+        ["Kürbiskerne", "weglassen"],
+    ),
 ]
 
 

@@ -5,6 +5,7 @@ ans LLM. Das ist bei kleinen bis mittleren Beständen strikt besser als eine Ret
 besonders bei "wie viele ..."- / "liste alle ..."-Fragen, die über einen ganzen Abschnitt
 zusammenzählen müssen.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -46,14 +47,11 @@ def _answer(llm: LlmResult, sources: list[Source], model: str, retrieval: str) -
     )
 
 
-def answer_question(
-    domain: DomainConfig, question: str, model: str | None = None
-) -> Answer:
+def answer_question(domain: DomainConfig, question: str, model: str | None = None) -> Answer:
     n = count_chunks(domain.db_path) if domain.db_path.exists() else 0
     if n == 0:
         raise RuntimeError(
-            f"Domain '{domain.slug}' wurde noch nicht indexiert. "
-            f"Führe zuerst 'python cli.py ingest {domain.slug}' aus."
+            f"Domain '{domain.slug}' wurde noch nicht indexiert. Führe zuerst 'python cli.py ingest {domain.slug}' aus."
         )
 
     used_model = model or domain.llm_model
@@ -69,11 +67,7 @@ def answer_question(
 
     # Domain zu groß fürs Kontextfenster -> Hybrid-Suche
     query_vector = embed_query(question)
-    pool_size = (
-        domain.top_k_vector + domain.top_k_fts
-        if domain.rerank
-        else domain.top_k_final
-    )
+    pool_size = domain.top_k_vector + domain.top_k_fts if domain.rerank else domain.top_k_final
     candidates = hybrid_search(
         domain.db_path,
         question,
@@ -85,10 +79,7 @@ def answer_question(
 
     if domain.rerank and candidates:
         scores = rerank_fn(question, [c.text for c in candidates])
-        candidates = [
-            c
-            for _, c in sorted(zip(scores, candidates), key=lambda p: p[0], reverse=True)
-        ]
+        candidates = [c for _, c in sorted(zip(scores, candidates, strict=True), key=lambda p: p[0], reverse=True)]
 
     final = candidates[: domain.top_k_final]
     llm = generate_answer(domain, question, final, model=used_model)

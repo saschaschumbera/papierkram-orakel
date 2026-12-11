@@ -6,6 +6,7 @@ A domain is just a folder under domains/<slug>/ with:
 
 No core code needs to change to add a new domain.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -56,9 +57,7 @@ class DomainConfig:
 def load_domain(slug: str) -> DomainConfig:
     path = DOMAINS_DIR / slug / "domain.yaml"
     if not path.exists():
-        raise FileNotFoundError(
-            f"Domain '{slug}' hat keine domain.yaml unter {path}"
-        )
+        raise FileNotFoundError(f"Domain '{slug}' hat keine domain.yaml unter {path}")
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     return DomainConfig(slug=slug, **raw)
 

@@ -1,0 +1,14 @@
+# Werkzeug-Konfiguration. Abhängigkeiten stehen gepinnt in requirements.txt / requirements-dev.txt.
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["core", "web", "cli.py", "eval.py", "webapp.py"]
+ignore_missing_imports = true
+check_untyped_defs = true

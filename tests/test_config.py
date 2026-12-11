@@ -1,4 +1,5 @@
 """Domain-Konfiguration und -Discovery."""
+
 import pytest
 
 import core.config as config
@@ -43,14 +44,7 @@ def test_set_domain_model_persists_to_yaml(tmp_path, monkeypatch):
 
 def test_set_domain_model_only_touches_one_line(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DOMAINS_DIR", tmp_path)
-    yaml_text = (
-        'display_name: "Test"\n'
-        "persona: |\n"
-        "  Zeile eins.\n"
-        "\n"
-        "  Zeile zwei mit Absatz.\n"
-        "llm_model: haiku\n"
-    )
+    yaml_text = 'display_name: "Test"\npersona: |\n  Zeile eins.\n\n  Zeile zwei mit Absatz.\nllm_model: haiku\n'
     (tmp_path / "t").mkdir()
     (tmp_path / "t" / "domain.yaml").write_text(yaml_text, encoding="utf-8")
     (tmp_path / "t" / "raw").mkdir()

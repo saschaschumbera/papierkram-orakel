@@ -1,14 +1,15 @@
 """Hybrid-Store: nutzt echtes SQLite + sqlite-vec, aber Fake-Vektoren
 (keine Embedding-Modelle noetig)."""
+
 import pytest
 
 from core.chunking import Chunk
 from core.embeddings import EMBEDDING_DIM
 from core.store import (
-    fts_query,
     add_chunks,
     all_chunks,
     count_chunks,
+    fts_query,
     hybrid_search,
     reset_db,
     total_chars,
@@ -48,7 +49,8 @@ def test_all_chunks_returns_document_order(db):
 
 def test_total_chars_sums_chunk_text(db):
     assert total_chars(db) == sum(
-        len(t) for t in [
+        len(t)
+        for t in [
             "Waschprogramm Wolle bei 30 Grad",
             "Fehlercode E04 bedeutet Unwucht",
             "Apfelkuchen mit 300 g Mehl backen",
