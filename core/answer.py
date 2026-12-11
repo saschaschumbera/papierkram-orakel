@@ -1,55 +1,19 @@
-"""Orchestrates the two RAG phases:
+"""Eine Frage beantworten: ganzes Wissensgebiet ins Kontextfenster oder Hybrid-Suche → Reranking → LLM.
 
-  1. Indexing   (ingest_domain):  parse -> chunk -> embed -> store
-  2. Retrieval  (answer_question): embed query -> hybrid search -> rerank
-                                    -> generate cited answer
-
-Passt der gesamte Domain-Text in domain.full_context_max_chars, ueberspringt
-answer_question die Suche komplett und schickt alles ans LLM. Das ist bei
-kleinen bis mittleren Bestaenden strikt besser als eine Retrieval-Auswahl --
-besonders bei "wie viele ..."- / "liste alle ..."-Fragen, die ueber einen
-ganzen Abschnitt zusammenzaehlen muessen.
+Passt der gesamte Domain-Text in domain.full_context_max_chars, wird gar nicht gesucht und alles geht
+ans LLM. Das ist bei kleinen bis mittleren Beständen strikt besser als eine Retrieval-Auswahl --
+besonders bei "wie viele ..."- / "liste alle ..."-Fragen, die über einen ganzen Abschnitt
+zusammenzählen müssen.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from core.chunking import chunk_document
 from core.config import DomainConfig
-from core.embeddings import embed_query, embed_texts, rerank as rerank_fn
-from core.llm import generate_answer
-from core.parsing import parse_document
-from core.store import (
-    add_chunks,
-    all_chunks,
-    count_chunks,
-    hybrid_search,
-    reset_db,
-    total_chars,
-)
-
-
-def ingest_domain(domain: DomainConfig) -> int:
-    reset_db(domain.db_path)
-    raw_files = sorted(p for p in domain.raw_dir.glob("*") if p.is_file())
-    if not raw_files:
-        raise FileNotFoundError(
-            f"Keine Dateien in {domain.raw_dir} - lege dort .pdf/.md/.txt Dateien ab."
-        )
-
-    chunks = []
-    for path in raw_files:
-        sections = parse_document(path)
-        chunks.extend(
-            chunk_document(path.name, sections, domain.chunk_size, domain.chunk_overlap)
-        )
-
-    if not chunks:
-        raise ValueError(f"Keine extrahierbaren Inhalte in {domain.raw_dir}.")
-
-    embeddings = embed_texts([c.text for c in chunks])
-    add_chunks(domain.db_path, chunks, embeddings)
-    return len(chunks)
+from core.embeddings import embed_query
+from core.embeddings import rerank as rerank_fn
+from core.llm import LlmResult, generate_answer
+from core.store import all_chunks, count_chunks, hybrid_search, total_chars
 
 
 @dataclass
@@ -70,7 +34,7 @@ class Answer:
     output_tokens: int = 0
 
 
-def _answer(llm, sources, model, retrieval) -> "Answer":
+def _answer(llm: LlmResult, sources: list[Source], model: str, retrieval: str) -> Answer:
     return Answer(
         text=llm.text,
         sources=sources,

@@ -2,7 +2,7 @@
 
 Uses the user's existing Claude subscription instead of a separate,
 separately-billed API key -- swap this module for a raw Anthropic/OpenAI/
-Ollama call if you'd rather use an API key; rag.py only calls
+Ollama call if you'd rather use an API key; core.answer only calls
 `generate_answer(domain, question, results)` and doesn't care how.
 
 Der Prompt geht ueber stdin, nicht als CLI-Argument: der Ganzes-Dokument-

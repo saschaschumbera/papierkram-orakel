@@ -1,10 +1,10 @@
 """Routing in answer_question: passt der Domain-Text ins Budget -> ganzes
 Dokument, sonst Hybrid-Suche. Ohne Modelle/CLI (alles gemockt)."""
 import core.config as config
-import core.rag as rag
+import core.answer as answer
 from core.config import DomainConfig
 from core.llm import LlmResult
-from core.rag import answer_question
+from core.answer import answer_question
 from core.store import SearchResult
 
 BUDGET = DomainConfig(slug="x", display_name="X").full_context_max_chars
@@ -35,11 +35,11 @@ def test_domain_within_budget_sends_whole_document(tmp_path, monkeypatch):
         _result("b", "cv.pdf"),
         _result("c", "anschreiben.pdf"),
     ]
-    monkeypatch.setattr(rag, "count_chunks", lambda _p: 3)
-    monkeypatch.setattr(rag, "total_chars", lambda _p: BUDGET)  # genau am Limit
-    monkeypatch.setattr(rag, "all_chunks", lambda _p: everything)
-    monkeypatch.setattr(rag, "hybrid_search", _fail)
-    monkeypatch.setattr(rag, "embed_query", _fail)
+    monkeypatch.setattr(answer, "count_chunks", lambda _p: 3)
+    monkeypatch.setattr(answer, "total_chars", lambda _p: BUDGET)  # genau am Limit
+    monkeypatch.setattr(answer, "all_chunks", lambda _p: everything)
+    monkeypatch.setattr(answer, "hybrid_search", _fail)
+    monkeypatch.setattr(answer, "embed_query", _fail)
 
     captured = {}
 
@@ -48,7 +48,7 @@ def test_domain_within_budget_sends_whole_document(tmp_path, monkeypatch):
         captured["model"] = model
         return _llm(context_tokens=30_000, cached_tokens=28_000, output_tokens=250)
 
-    monkeypatch.setattr(rag, "generate_answer", fake_gen)
+    monkeypatch.setattr(answer, "generate_answer", fake_gen)
 
     ans = answer_question(d, "bei welchen firmen hat er gearbeitet?")
 
@@ -64,13 +64,13 @@ def test_domain_within_budget_sends_whole_document(tmp_path, monkeypatch):
 
 def test_domain_over_budget_uses_hybrid_search(tmp_path, monkeypatch):
     d = _domain(tmp_path, monkeypatch)
-    monkeypatch.setattr(rag, "count_chunks", lambda _p: 9999)
-    monkeypatch.setattr(rag, "total_chars", lambda _p: BUDGET + 1)
-    monkeypatch.setattr(rag, "all_chunks", _fail)
-    monkeypatch.setattr(rag, "embed_query", lambda _q: [0.0])
-    monkeypatch.setattr(rag, "hybrid_search", lambda *a, **k: [_result(str(i)) for i in range(20)])
-    monkeypatch.setattr(rag, "rerank_fn", lambda _q, docs: list(range(len(docs))))
-    monkeypatch.setattr(rag, "generate_answer", lambda *a, **k: _llm())
+    monkeypatch.setattr(answer, "count_chunks", lambda _p: 9999)
+    monkeypatch.setattr(answer, "total_chars", lambda _p: BUDGET + 1)
+    monkeypatch.setattr(answer, "all_chunks", _fail)
+    monkeypatch.setattr(answer, "embed_query", lambda _q: [0.0])
+    monkeypatch.setattr(answer, "hybrid_search", lambda *a, **k: [_result(str(i)) for i in range(20)])
+    monkeypatch.setattr(answer, "rerank_fn", lambda _q, docs: list(range(len(docs))))
+    monkeypatch.setattr(answer, "generate_answer", lambda *a, **k: _llm())
 
     ans = answer_question(d, "was bedeutet fehlercode e04?", model="sonnet")
 
@@ -83,13 +83,13 @@ def test_budget_zero_forces_hybrid(tmp_path, monkeypatch):
     d = DomainConfig(slug="doc", display_name="Doc", full_context_max_chars=0)
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     (tmp_path / "doc.db").touch()
-    monkeypatch.setattr(rag, "count_chunks", lambda _p: 2)
-    monkeypatch.setattr(rag, "total_chars", _fail)  # darf gar nicht erst gefragt werden
-    monkeypatch.setattr(rag, "all_chunks", _fail)
-    monkeypatch.setattr(rag, "embed_query", lambda _q: [0.0])
-    monkeypatch.setattr(rag, "hybrid_search", lambda *a, **k: [_result("x")])
-    monkeypatch.setattr(rag, "rerank_fn", lambda _q, docs: [0.0])
-    monkeypatch.setattr(rag, "generate_answer", lambda *a, **k: _llm())
+    monkeypatch.setattr(answer, "count_chunks", lambda _p: 2)
+    monkeypatch.setattr(answer, "total_chars", _fail)  # darf gar nicht erst gefragt werden
+    monkeypatch.setattr(answer, "all_chunks", _fail)
+    monkeypatch.setattr(answer, "embed_query", lambda _q: [0.0])
+    monkeypatch.setattr(answer, "hybrid_search", lambda *a, **k: [_result("x")])
+    monkeypatch.setattr(answer, "rerank_fn", lambda _q, docs: [0.0])
+    monkeypatch.setattr(answer, "generate_answer", lambda *a, **k: _llm())
 
     ans = answer_question(d, "frage")
 
@@ -98,7 +98,7 @@ def test_budget_zero_forces_hybrid(tmp_path, monkeypatch):
 
 def test_unindexed_domain_raises(tmp_path, monkeypatch):
     d = _domain(tmp_path, monkeypatch)
-    monkeypatch.setattr(rag, "count_chunks", lambda _p: 0)
+    monkeypatch.setattr(answer, "count_chunks", lambda _p: 0)
     try:
         answer_question(d, "irgendwas")
     except RuntimeError as exc:

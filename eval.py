@@ -19,7 +19,7 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
     sys.stderr.reconfigure(encoding="utf-8")
 
 from core.config import load_domain
-from core.rag import answer_question
+from core.answer import answer_question
 
 
 @dataclass

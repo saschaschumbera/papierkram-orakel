@@ -3,7 +3,7 @@
 Both models are multilingual (German included), run on CPU and are loaded
 lazily so `python cli.py --help` doesn't pay the download/load cost.
 Swap EMBEDDING_MODEL_NAME / RERANKER_MODEL_NAME for an Ollama or API-based
-model without touching store.py or rag.py -- they only see plain vectors
+model without touching core.store or core.answer -- they only see plain vectors
 and float scores.
 """
 from __future__ import annotations

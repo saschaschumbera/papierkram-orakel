@@ -15,7 +15,8 @@ from core.domains import create_domain, delete_domain, set_domain_model
 from core.embeddings import EMBEDDING_MODEL_NAME, RERANKER_MODEL_NAME
 from core.llm import AVAILABLE_MODELS
 from core.parsing import PARSERS
-from core.rag import answer_question, ingest_domain
+from core.answer import answer_question
+from core.ingest import ingest_domain
 from core.store import count_chunks
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"

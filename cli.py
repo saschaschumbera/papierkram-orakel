@@ -17,7 +17,8 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
     sys.stderr.reconfigure(encoding="utf-8")
 
 from core.config import discover_domains, load_domain
-from core.rag import answer_question, ingest_domain
+from core.answer import answer_question
+from core.ingest import ingest_domain
 
 
 def cmd_list(_args: argparse.Namespace) -> None:
