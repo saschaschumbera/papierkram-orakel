@@ -30,10 +30,10 @@ Zwei Phasen:
 ```
 Indexierung (einmalig pro Domain, "python cli.py ingest <domain>")
   raw/*.pdf|.md|.txt
-    -> core/parsing.py     Text + Seiten-/Abschnittsnummer extrahieren
+    -> core/parsing/       Text + Seiten-/Abschnittsnummer extrahieren
     -> core/chunking.py    absatzweise in ~700-Zeichen-Stücke schneiden
     -> core/embeddings.py  lokales Embedding-Modell -> Vektor
-    -> core/store.py       SQLite: Vektor (sqlite-vec) + Volltext (FTS5)
+    -> core/store/         SQLite: Vektor (sqlite-vec) + Volltext (FTS5)
 
 Retrieval (bei jeder Frage, "python cli.py ask <domain> '...'")
   Frage
@@ -44,7 +44,7 @@ Retrieval (bei jeder Frage, "python cli.py ask <domain> '...'")
                 jede private Dokumentensammlung ab.
          nein (sehr großer Bestand):
     -> core/embeddings.py  Frage -> Vektor
-    -> core/store.py       Hybrid Search: Vektor-Suche + BM25 parallel,
+    -> core/store/         Hybrid Search: Vektor-Suche + BM25 parallel,
                             Fusion per Reciprocal Rank Fusion (RRF)
     -> core/embeddings.py  Cross-Encoder Reranking der Kandidaten
     -> core/llm.py         claude CLI generiert Antwort inkl. Zitat
@@ -53,11 +53,11 @@ Retrieval (bei jeder Frage, "python cli.py ask <domain> '...'")
 
 | Pipeline-Schritt (typische Cloud-Lösung) | Lokale Entsprechung hier |
 |---|---|
-| OCR (z.B. Mistral OCR) | `core/parsing.py` (pymupdf + lokaler Tesseract-Fallback für Scans; Registry für weitere Dateitypen) |
+| OCR (z.B. Mistral OCR) | `core/parsing/` (pymupdf + lokaler Tesseract-Fallback für Scans; Registry für weitere Dateitypen) |
 | Chunking | `core/chunking.py` (~700 Zeichen, ~10% Overlap, absatzweise) |
 | Embedding-Modell (z.B. Mistral Embed) | `core/embeddings.py` (lokales multilinguales Sentence-Transformer-Modell) |
-| Vektordatenbank (z.B. Supabase/pgvector) | `core/store.py` (SQLite + sqlite-vec, eine Datei pro Domain) |
-| Hybrid Search (semantisch + BM25) | `core/store.py: hybrid_search()` mit Reciprocal Rank Fusion |
+| Vektordatenbank (z.B. Supabase/pgvector) | `core/store/` (SQLite + sqlite-vec, eine Datei pro Domain) |
+| Hybrid Search (semantisch + BM25) | `core/store/search.py: hybrid_search()` mit Reciprocal Rank Fusion |
 | Reranking (z.B. Cohere) | `core/embeddings.py: rerank()` (lokaler Cross-Encoder) |
 | LLM-Generierung (Cloud-API) | `core/llm.py` (ruft die `claude` CLI headless auf, nutzt die bestehende Claude-Code-Subscription) |
 
@@ -159,7 +159,7 @@ unabhängiger Benchmark — Fragen und Dokumente stammen von mir, das Testset
 ist klein, und weil alle vier Beispiel-Domains klein genug sind, laufen sie
 im Ganzes-Dokument-Modus (die Hybrid-Suche + Reranking + der
 Stoppwort-gefilterte FTS-Query-Bau werden deterministisch in
-`tests/test_rag.py` und `tests/test_store.py` geprüft). Bei Beständen jenseits
+`tests/test_answer.py` und `tests/test_store.py` geprüft). Bei Beständen jenseits
 des Kontextfensters (die Größenordnung, bei der Retrieval erst richtig
 relevant wird) ist weiterhin unklar, wie belastbar das bleibt.
 
@@ -200,9 +200,9 @@ Region, Arbeitsvertrag + Betriebsvereinbarungen.
 
 - **Andere Embeddings/Reranker**: `EMBEDDING_MODEL_NAME` /
   `RERANKER_MODEL_NAME` in `core/embeddings.py` austauschen (z.B. gegen
-  Ollama- oder API-Modelle) — `store.py`/`rag.py` bekommen davon nichts mit,
+  Ollama- oder API-Modelle) — `core/store`/`core/answer.py` bekommen davon nichts mit,
   sie sehen nur Vektoren und Scores.
-- **Andere Dateiformate/OCR**: neuen Parser in `core/parsing.py`s
+- **Andere Dateiformate/OCR**: neuen Parser in `core/parsing/parsers.py`s
   `PARSERS`-Dict registrieren. Bereits unterstützt: PDF (digital + Scan),
   DOCX (inkl. Tabellen), Markdown, TXT, sowie JPG/PNG/HEIC-Fotos direkt per
   OCR (der "Handyfoto vom Vertrag"-Fall). Für exotischere Formate (z.B.
@@ -210,30 +210,51 @@ Region, Arbeitsvertrag + Betriebsvereinbarungen.
 - **Anderes LLM-Backend**: `core/llm.py: generate_answer()` ersetzen, z.B.
   durch einen direkten Anthropic-/OpenAI-/Ollama-API-Call.
 - **Knowledge Graph / GraphRAG**: aktuell bewusst weggelassen (einfache
-  Lösung zuerst) — ließe sich als zusätzlicher Store neben `store.py`
+  Lösung zuerst) — ließe sich als zusätzlicher Store neben `core/store/`
   ergänzen, wenn Fragen viele Entitäts-Hops brauchen.
 
 ## Projektstruktur
 
 ```
 core/
-  config.py      Domain-Konfiguration laden + Domains entdecken
-  parsing.py     PDF/MD/TXT -> (Ort, Text)-Abschnitte
-  chunking.py    Abschnitte -> überlappende Chunks
-  embeddings.py  lokale Embeddings + Reranking
-  store.py       SQLite Hybrid-Store (Vektor + FTS5 + RRF)
-  llm.py         Antwortgenerierung über die claude CLI
-  rag.py         Orchestrierung: ingest_domain() / answer_question()
+  config.py          Domain-Konfiguration laden und Domains im Dateisystem finden
+  domains.py         Domains anlegen, löschen, Antwort-Modell umstellen
+  parsing/
+    parsers.py       ein Parser je Dateityp (PDF, DOCX, MD, TXT, Fotos) + Registry PARSERS
+    ocr.py           lokale Tesseract-OCR für Scans und Fotos, HEIC-Unterstützung
+  chunking.py        Abschnitte -> überlappende ~700-Zeichen-Chunks
+  embeddings.py      lokale Embeddings + Cross-Encoder-Reranking
+  store/
+    db.py            SQLite-Datei je Domain: Schema, Chunks schreiben/zählen/lesen
+    search.py        Vektor-Suche, BM25 und Reciprocal Rank Fusion
+  ingest.py          Indexierung: parsen -> chunken -> embedden -> speichern
+  answer.py          Frage beantworten: ganzes Dokument oder Hybrid-Suche -> Reranking -> LLM
+  llm.py             Antwortgenerierung über die claude CLI (einzige Cloud-Stelle)
+web/
+  app.py             FastAPI-App: Router einbinden, Chat-UI ausliefern
+  schemas.py         Pydantic-Modelle der API
+  common.py          Domain laden oder 404, Domain-Beschreibung für die UI
+  routes_domains.py  Domains auflisten, anlegen, löschen, Modell setzen
+  routes_files.py    Dateien auflisten, löschen, hochladen, indexieren
+  routes_chat.py     Status (lokal vs. Cloud) und Fragen beantworten
+static/
+  index.html         Gerüst der Chat-UI
+  css/               Gestaltung (Grundlayout, Kopfbereich, Chat, Statuszeile)
+  js/                ES-Module ohne Build: api, state, util, domains, files, chat, main
 domains/<slug>/
-  domain.yaml    Anzeigename, Emoji, Persona, Chunking-/Retrieval-Parameter
-  raw/           eigene Quelldateien
-cli.py           list / ingest / ask
-eval.py          Qualitäts-Testset: Retrieval- und Antwort-Trefferquote
-webapp.py        FastAPI: /api/domains, /api/chat
-static/index.html Chat-UI
-tests/           Offline-Unit-Tests (pytest)
-data/            generierte SQLite-Dateien (nicht versioniert)
+  domain.yaml        Anzeigename, Emoji, Persona, Chunking-/Retrieval-Parameter
+  raw/               eigene Quelldateien
+cli.py               list / ingest / ask
+eval.py              Qualitäts-Testset: Retrieval- und Antwort-Trefferquote
+webapp.py            Einstieg für `uvicorn webapp:app`
+tests/               Offline-Tests (pytest), inkl. API-Tests ohne Modelle und CLI
+data/                generierte SQLite-Dateien (nicht versioniert)
 ```
+
+Jedes Modul hat eine Aufgabe und eine schmale Schnittstelle: `answer.py` ruft nur
+`generate_answer()`, `hybrid_search()` und `rerank()` auf und weiß nicht, wie diese intern
+arbeiten. Die Web-Oberfläche kommt ohne Build-Schritt aus; `main.js` verdrahtet die Module,
+die sich gegenseitig nicht kennen.
 
 ## Lizenz
 

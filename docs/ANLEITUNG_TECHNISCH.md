@@ -16,13 +16,13 @@ Retrieval (ask):        embed query → hybrid search (Vektor + BM25, RRF)
                         → cross-encoder rerank → LLM-Generierung mit Zitatpflicht
 ```
 
-Orchestrierung: `core/rag.py` (`ingest_domain()`, `answer_question()`).
-Einstiegspunkte: `cli.py` (list/ingest/ask), `webapp.py` (FastAPI),
+Orchestrierung: `core/ingest.py` (`ingest_domain()`) und `core/answer.py` (`answer_question()`).
+Einstiegspunkte: `cli.py` (list/ingest/ask), `webapp.py` (FastAPI, Routen in `web/`),
 `eval.py` (Regressions-Testset).
 
 ## Pipeline im Detail
 
-### 1. Parsing — `core/parsing.py`
+### 1. Parsing — `core/parsing/`
 
 Registry-Pattern: `PARSERS`-Dict mappt Dateiendung → Parser-Funktion.
 Jeder Parser liefert `list[Section]` = `(location, text)`-Tupel, wobei
@@ -54,10 +54,10 @@ Chunk vererbt. Überlange Einzelabsätze werden hart mit Sliding Window
 
 Beide Modelle werden lazy geladen (`lru_cache`), damit `cli.py --help` ohne
 Modell-Load auskommt. Austausch gegen Ollama-/API-Modelle: nur die Konstanten
-bzw. Funktionen hier ersetzen — `store.py`/`rag.py` sehen nur Vektoren und
+bzw. Funktionen hier ersetzen — `core/store`/`core/answer.py` sehen nur Vektoren und
 Scores.
 
-### 4. Hybrid-Store — `core/store.py`
+### 4. Hybrid-Store — `core/store/`
 
 Eine SQLite-Datei pro Domain (`data/<slug>.db`) mit drei Tabellen, die sich
 die Row-ID teilen:
@@ -88,7 +88,7 @@ durch Sonderzeichen). Ohne den Stoppwort-Filter verwässern die Füllwörter
 den einen seltenen Fachbegriff in der BM25-Bewertung. Bestehen nur aus
 Stoppwörtern, bleiben alle Tokens erhalten.
 
-### 5. Retrieval-Orchestrierung — `core/rag.py:answer_question()`
+### 5. Retrieval-Orchestrierung — `core/answer.py:answer_question()`
 
 **Kurzschluss, wenn die Domain ins Kontextfenster passt:** ist
 `store.total_chars(db) <= full_context_max_chars` (Default 500 000 ≈ 125k
@@ -138,7 +138,7 @@ echo <prompt> | claude -p --model <model> --system-prompt <domain.persona>
   Anweisung: nur auf Basis der Ausschnitte antworten, Nichtwissen zugeben,
   jede Aussage mit `[Quelle: …]` belegen.
 - Leere Trefferliste → statische Antwort ohne LLM-Call.
-- Austauschbar: `rag.py` ruft nur `generate_answer(domain, question, results)`
+- Austauschbar: `core/answer.py` ruft nur `generate_answer(domain, question, results)`
   — direkter Anthropic-/OpenAI-/Ollama-Call wäre ein Drop-in.
 
 ## Domain-Konfiguration
@@ -167,7 +167,7 @@ Domain-Discovery läuft über das Dateisystem (`core/config.py`): Ordner mit
 in `raw/` + `python cli.py ingest <slug>`. Alternativ komplett über die
 Web-UI.
 
-**Web-UI-Endpunkte** (`webapp.py`): `GET /api/status` (was läuft lokal vs.
+**Web-UI-Endpunkte** (`web/`): `GET /api/status` (was läuft lokal vs.
 über die claude-CLI), `POST/DELETE /api/domains[/{slug}]`,
 `PATCH /api/domains/{slug}/model`, `POST/DELETE /api/domains/{slug}/files`,
 `POST /api/upload`, `POST /api/ingest`, `POST /api/chat`. Slugs aus URL-
@@ -188,7 +188,7 @@ Bewusst enthaltene harte Fälle:
 Stand: 20/20 Retrieval, 20/20 Antworten — eigenes, kleines Testset, kein
 unabhängiger Benchmark. Die vier Beispiel-Domains sind klein genug für den
 Ganzes-Dokument-Modus; die Hybrid-Suche + RRF + Stoppwort-FTS-Query decken
-die Unit-Tests (`tests/test_store.py`, `tests/test_rag.py`) deterministisch ab.
+die Unit-Tests (`tests/test_store.py`, `tests/test_answer.py`) deterministisch ab.
 
 ## Betrieb & Grenzen
 
@@ -207,4 +207,4 @@ die Unit-Tests (`tests/test_store.py`, `tests/test_rag.py`) deterministisch ab.
   ANN-Index zu erwägen. Überschriften-bewusstes Chunking (statt seitenweise
   bei PDFs) und Nachbar-Chunk-Expansion wären die nächsten Schritte.
 - **Kein GraphRAG**: bewusst weggelassen; für Multi-Hop-Entitätsfragen wäre
-  ein zusätzlicher Store neben `store.py` der Ansatzpunkt.
+  ein zusätzlicher Store neben `core/store/` der Ansatzpunkt.
