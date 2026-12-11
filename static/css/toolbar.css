@@ -1,0 +1,45 @@
+/* Statuszeile, Modell-Auswahl, Datei-Entfernen, Antwort-Metadaten */
+  .backend-status {
+    font-size: .74rem;
+    color: var(--muted);
+    margin: 0 0 .7rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .9rem;
+  }
+  .backend-status b { color: var(--text); font-weight: 600; }
+  .backend-status .warn { color: #b23b3b; }
+  .domain-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: .7rem;
+  }
+  .domain-toolbar label { font-size: .78rem; color: var(--muted); }
+  .domain-toolbar select {
+    font: inherit;
+    font-size: .82rem;
+    padding: .3rem .45rem;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    margin-left: .35rem;
+  }
+  .file-chip { display: inline-flex; align-items: center; gap: .35rem; }
+  .file-chip button {
+    all: unset;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: .9rem;
+    line-height: 1;
+    padding: 0 .1rem;
+  }
+  .file-chip button:hover { color: #b23b3b; }
+  .answer-meta {
+    margin-top: .35rem;
+    font-size: .68rem;
+    color: var(--muted);
+  }
+  .hidden { display: none !important; }
