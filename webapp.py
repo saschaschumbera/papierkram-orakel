@@ -10,13 +10,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from core.config import (
-    create_domain,
-    delete_domain,
-    discover_domains,
-    load_domain,
-    set_domain_model,
-)
+from core.config import discover_domains, load_domain
+from core.domains import create_domain, delete_domain, set_domain_model
 from core.embeddings import EMBEDDING_MODEL_NAME, RERANKER_MODEL_NAME
 from core.llm import AVAILABLE_MODELS
 from core.parsing import PARSERS

@@ -2,14 +2,9 @@
 import pytest
 
 import core.config as config
-from core.config import (
-    _domain_dir,
-    delete_domain,
-    discover_domains,
-    load_domain,
-    set_domain_model,
-    slugify,
-)
+import core.domains as domains
+from core.config import discover_domains, load_domain
+from core.domains import delete_domain, domain_dir, set_domain_model, slugify
 
 
 def test_slugify_handles_umlauts_and_spaces():
@@ -32,7 +27,7 @@ def test_load_domain_reads_yaml_fields():
 
 def test_create_domain_writes_scaffold(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DOMAINS_DIR", tmp_path)
-    d = config.create_domain("Test Domain", emoji="🧪", description="nur ein Test")
+    d = domains.create_domain("Test Domain", emoji="🧪", description="nur ein Test")
     assert d.slug == "test_domain"
     assert (tmp_path / "test_domain" / "domain.yaml").exists()
     assert (tmp_path / "test_domain" / "raw").is_dir()
@@ -40,7 +35,7 @@ def test_create_domain_writes_scaffold(tmp_path, monkeypatch):
 
 def test_set_domain_model_persists_to_yaml(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DOMAINS_DIR", tmp_path)
-    config.create_domain("Notizen", slug="notizen")
+    domains.create_domain("Notizen", slug="notizen")
     d = set_domain_model("notizen", "opus")
     assert d.llm_model == "opus"
     assert load_domain("notizen").llm_model == "opus"
@@ -70,7 +65,7 @@ def test_set_domain_model_only_touches_one_line(tmp_path, monkeypatch):
 def test_delete_domain_removes_folder_and_db(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DOMAINS_DIR", tmp_path)
     monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
-    config.create_domain("Wegwerf", slug="wegwerf")
+    domains.create_domain("Wegwerf", slug="wegwerf")
     (tmp_path / "data").mkdir(exist_ok=True)
     (tmp_path / "data" / "wegwerf.db").write_bytes(b"x")
 
@@ -82,7 +77,7 @@ def test_delete_domain_removes_folder_and_db(tmp_path, monkeypatch):
 
 def test_delete_domain_rejects_path_traversal():
     with pytest.raises(ValueError):
-        _domain_dir("../evil")
+        domain_dir("../evil")
 
 
 def test_delete_missing_domain_raises(tmp_path, monkeypatch):
